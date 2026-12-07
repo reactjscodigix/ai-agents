@@ -43,8 +43,11 @@ async function toError(res) {
 }
 
 function headers(apiKey) {
-  if (!apiKey) throw new NvidiaError('No NVIDIA API key configured. Add one in Settings or .env.', 401)
-  return { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` }
+  // In production the server proxy may hold the key, so a missing browser key is allowed here;
+  // the proxy answers 401 if no key exists anywhere.
+  const h = { 'Content-Type': 'application/json' }
+  if (apiKey) h.Authorization = `Bearer ${apiKey}`
+  return h
 }
 
 async function post(path, body, apiKey, signal) {

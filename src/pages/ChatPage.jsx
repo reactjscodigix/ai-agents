@@ -67,7 +67,7 @@ export default function ChatPage() {
   return (
     <div className="flex h-full min-h-0 flex-col">
       {messages.length === 0 ? (
-        <div className="min-h-0 flex-1 overflow-y-auto"><WelcomeScreen onPick={setText} hasKey={!!apiKey} /></div>
+        <div className="min-h-0 flex-1 overflow-y-auto"><WelcomeScreen onPick={setText} hasKey={!!apiKey || !import.meta.env.DEV} /></div>
       ) : (
         <ChatWindow messages={messages} busy={busy} onRegenerate={regenerate} onEdit={edit} onFeedback={feedback} />
       )}

@@ -1,6 +1,7 @@
 {
+  "functions": { "api/proxy.js": { "maxDuration": 60 } },
   "rewrites": [
-    { "source": "/nvidia-api/:path*", "destination": "https://integrate.api.nvidia.com/v1/:path*" },
-    { "source": "/(.*)", "destination": "/index.html" }
+    { "source": "/nvidia-api/:p*", "destination": "/api/proxy?p=:p*" },
+    { "source": "/((?!api/).*)", "destination": "/index.html" }
   ]
 }
