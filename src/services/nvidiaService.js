@@ -6,7 +6,9 @@ const ENV_KEY = import.meta.env.VITE_NVIDIA_API_KEY
 const ENV_BASE = import.meta.env.VITE_NVIDIA_BASE_URL || 'https://integrate.api.nvidia.com/v1'
 
 // NVIDIA does not send CORS headers, so in dev we go through the Vite proxy (/nvidia-api).
-export const getBaseUrl = () => (import.meta.env.DEV ? '/nvidia-api' : ENV_BASE)
+// In production the same path is proxied by vercel.json / public/_redirects (host rewrite, no server code).
+export const getBaseUrl = () => '/nvidia-api'
+void ENV_BASE
 
 export const hasEnvKey = () => !!ENV_KEY && ENV_KEY !== 'YOUR_NVIDIA_API_KEY'
 export const resolveKey = (settingsKey) => (settingsKey && settingsKey.trim()) || (hasEnvKey() ? ENV_KEY : '')
