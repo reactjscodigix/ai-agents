@@ -48,12 +48,13 @@ function headers(apiKey) {
 }
 
 async function post(path, body, apiKey, signal) {
+  const h = headers(apiKey) // throws a clear "no API key" error before any network call
   let res
   try {
-    res = await fetch(`${getBaseUrl()}${path}`, { method: 'POST', headers: headers(apiKey), body: JSON.stringify(body), signal })
+    res = await fetch(`${getBaseUrl()}${path}`, { method: 'POST', headers: h, body: JSON.stringify(body), signal })
   } catch (e) {
     if (e.name === 'AbortError') throw e
-    throw new NvidiaError('Network error: could not reach the NVIDIA API. Check your connection (and that `npm run dev` is running so the proxy works).')
+    throw new NvidiaError('Network error: could not reach the NVIDIA API. Check your connection (locally, make sure `npm run dev` is running so the proxy works).')
   }
   if (!res.ok) throw await toError(res)
   return res
