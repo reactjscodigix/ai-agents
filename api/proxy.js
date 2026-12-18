@@ -1,9 +1,11 @@
 // Vercel serverless proxy: /nvidia-api/* -> https://integrate.api.nvidia.com/v1/*
 // Holds NVIDIA_API_KEY on the server so it never reaches the browser.
 // If the browser sends its own Authorization header (key pasted in Settings), that one is used instead.
-const BASE = 'https://integrate.api.nvidia.com/v1'
+const BASE_CHAT = 'https://integrate.api.nvidia.com/v1'
+const BASE_GENAI = 'https://ai.api.nvidia.com/v1/genai' // image generation
 
 export default async function handler(req, res) {
+  const BASE = req.query.g ? BASE_GENAI : BASE_CHAT
   const p = req.query.p
   const path = (Array.isArray(p) ? p.join('/') : p || '').replace(/^\/+/, '')
   if (!/^[\w./-]+$/.test(path) || path.includes('..')) return res.status(400).json({ error: 'Bad path' })

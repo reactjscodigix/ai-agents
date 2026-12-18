@@ -1,6 +1,7 @@
 {
   "functions": { "api/proxy.js": { "maxDuration": 60 } },
   "rewrites": [
+    { "source": "/nvidia-genai/:p*", "destination": "/api/proxy?g=1&p=:p*" },
     { "source": "/nvidia-api/:p*", "destination": "/api/proxy?p=:p*" },
     { "source": "/((?!api/).*)", "destination": "/index.html" }
   ]

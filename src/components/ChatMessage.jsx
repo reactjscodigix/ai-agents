@@ -2,7 +2,7 @@ import { memo, useState } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import rehypeHighlight from 'rehype-highlight'
-import { Copy, Check, RefreshCw, Pencil, ThumbsUp, ThumbsDown, Sparkles, FileText, ChevronDown, ChevronRight, AlertTriangle } from 'lucide-react'
+import { Copy, Check, RefreshCw, Pencil, ThumbsUp, ThumbsDown, Sparkles, FileText, ChevronDown, ChevronRight, AlertTriangle, Download } from 'lucide-react'
 import CodeBlock from './CodeBlock'
 
 const mdComponents = {
@@ -95,14 +95,27 @@ function ChatMessage({ msg, isLast, busy, onRegenerate, onEdit, onFeedback }) {
             {showThink && <div className="mt-1 max-h-60 overflow-y-auto whitespace-pre-wrap rounded-2xl border border-line bg-panel p-3 text-xs text-mute">{msg.reasoning}</div>}
           </div>
         )}
+        {msg.kind === 'image' && msg.image && (
+          <div className="mb-2 w-fit max-w-full">
+            <img src={msg.image} alt={msg.prompt} className="max-h-[28rem] max-w-full rounded-2xl border border-line shadow-md" />
+            <a href={msg.image} download={`alpha-image-${msg.id}.jpg`} className="mt-2 inline-flex items-center gap-1 text-xs text-nv hover:underline"><Download size={13} /> Download</a>
+          </div>
+        )}
+        {msg.kind === 'image' && msg.promptUsed && (
+          <details className="mb-2 text-xs text-mute">
+            <summary className="cursor-pointer">Your long prompt was {msg.promptMethod === 'truncated' ? 'trimmed' : 'condensed'} to fit the model's 800-character limit — view</summary>
+            <p className="mt-1 whitespace-pre-wrap rounded-xl border border-line bg-panel p-2">{msg.promptUsed}</p>
+          </details>
+        )}
+        {msg.kind === 'image' && msg.streaming && <p className="py-2 text-sm text-mute">Creating your image… this can take a few seconds.</p>}
         {waiting ? (
           <div className="flex gap-1 py-3" aria-label="Loading response">
             {[0, 1, 2].map((i) => <span key={i} className="dot h-2 w-2 rounded-full bg-nv" style={{ animationDelay: `${i * 0.15}s` }} />)}
           </div>
-        ) : (
+        ) : msg.kind === 'image' ? null : (
           <div className={msg.streaming ? 'cursor' : ''}><Markdown text={msg.content} /></div>
         )}
-        {!msg.streaming && !msg.content && !msg.error && !msg.stopped && (
+        {!msg.streaming && !msg.content && !msg.error && !msg.stopped && msg.kind !== 'image' && (
           <p className="text-sm text-mute">The model returned an empty reply{msg.finish === 'length' ? ' (hit the max token limit while reasoning — raise Max tokens in Settings)' : ''}.</p>
         )}
         {msg.finish === 'length' && msg.content && (

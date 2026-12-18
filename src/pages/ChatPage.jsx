@@ -10,8 +10,8 @@ import { uid } from '../utils/storage'
 export default function ChatPage() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { conversations, createConversation, updateConversation, settings, apiKey, draft, setDraft, getModel, chatModels, toast } = useApp()
-  const { run, stop, generatingId } = useChat()
+  const { conversations, createConversation, updateConversation, settings, apiKey, draft, setDraft, getModel, chatModels, models, toast } = useApp()
+  const { run, runImage, stop, generatingId } = useChat()
   const conv = conversations.find((c) => c.id === id)
   const [text, setText] = useState('')
   const [pendingModel, setPendingModel] = useState(null)
@@ -33,32 +33,43 @@ export default function ChatPage() {
 
   const changeModel = (m) => (conv ? updateConversation(conv.id, { model: m }) : setPendingModel(m))
 
-  const send = async (content, attachments = []) => {
+  const imageModel = models.find((m) => m.enabled && m.capabilities.image)
+
+  const send = async (content, attachments = [], mode = 'chat') => {
     if (anyBusy) return toast('Wait for the current response to finish, or stop it.', 'error')
+    if (mode === 'image' && !imageModel) return toast('No image model enabled. Enable one in Explore Models.', 'error')
     let c = conv
     if (!c) {
       c = createConversation(modelId)
       navigate(`/c/${c.id}`)
     }
-    const userMsg = { id: uid(), role: 'user', content, attachments, createdAt: Date.now() }
+    const userMsg = { id: uid(), role: 'user', content, attachments: mode === 'image' ? [] : attachments, mode, createdAt: Date.now() }
     const title = c.title === 'New chat' ? (content || attachments[0]?.name || 'New chat').slice(0, 48) : c.title
     const history = [...(c.messages || []), userMsg]
     updateConversation(c.id, { title, model: modelId })
     setText('')
-    await run(c.id, history, modelId)
+    if (mode === 'image') await runImage(c.id, history, imageModel.id, modelId)
+    else await run(c.id, history, modelId)
+  }
+
+  // Re-run a history that ends in a user message, using image or chat depending on that message
+  const resume = (history) => {
+    const lastUser = history[history.length - 1]
+    if (lastUser?.mode === 'image' && imageModel) runImage(conv.id, history, imageModel.id, modelId)
+    else run(conv.id, history, modelId)
   }
 
   const regenerate = () => {
     const last = messages[messages.length - 1]
     if (!conv || anyBusy || last?.role !== 'assistant') return
-    run(conv.id, messages.slice(0, -1), modelId)
+    resume(messages.slice(0, -1))
   }
 
   const edit = (msgId, newText) => {
     if (!conv || anyBusy) return
     const i = messages.findIndex((m) => m.id === msgId)
     if (i < 0) return
-    run(conv.id, [...messages.slice(0, i), { ...messages[i], content: newText }], modelId)
+    resume([...messages.slice(0, i), { ...messages[i], content: newText }])
   }
 
   const feedback = (msgId, v) =>
@@ -71,7 +82,7 @@ export default function ChatPage() {
       ) : (
         <ChatWindow messages={messages} busy={busy} onRegenerate={regenerate} onEdit={edit} onFeedback={feedback} />
       )}
-      <ChatInput text={text} setText={setText} onSend={send} onStop={stop} busy={busy} modelId={modelId} onModelChange={changeModel} />
+      <ChatInput canImage={!!imageModel} text={text} setText={setText} onSend={send} onStop={stop} busy={busy} modelId={modelId} onModelChange={changeModel} />
     </div>
   )
 }

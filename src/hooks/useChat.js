@@ -1,12 +1,13 @@
 import { useCallback, useRef, useState } from 'react'
 import { useApp } from '../context/AppContext'
-import { chat } from '../services/nvidiaService'
+import { chat, generateImage, fitImagePrompt } from '../services/nvidiaService'
 import { uid } from '../utils/storage'
 
 function buildApiMessages(messages, model, systemPrompt) {
   const out = []
   if (systemPrompt?.trim()) out.push({ role: 'system', content: systemPrompt.trim() })
   for (const m of messages) {
+    if (m.mode === 'image' || m.kind === 'image') continue // image requests/results are not chat context
     if (m.role === 'assistant') {
       if (m.content) out.push({ role: 'assistant', content: m.content })
       continue
@@ -66,6 +67,31 @@ export function useChat() {
     }
   }, [apiKey, settings, getModel, updateConversation, toast])
 
+  // Text-to-image: `history` ends with the user's prompt message (mode: 'image').
+  const runImage = useCallback(async (convId, history, imageModelId, chatModelId) => {
+    const aid = uid()
+    const prompt = history[history.length - 1].content
+    const patch = (p) => updateConversation(convId, (c) => ({ messages: c.messages.map((m) => (m.id === aid ? { ...m, ...p } : m)) }))
+    updateConversation(convId, {
+      messages: [...history, { id: aid, role: 'assistant', kind: 'image', prompt, content: '', model: imageModelId, streaming: true, createdAt: Date.now() }],
+    })
+    const ctrl = new AbortController()
+    abortRef.current = ctrl
+    setGeneratingId(convId)
+    try {
+      const fit = await fitImagePrompt({ apiKey, chatModel: chatModelId, text: prompt, signal: ctrl.signal })
+      if (fit.shortened) patch({ promptUsed: fit.prompt, promptMethod: fit.method })
+      const image = await generateImage({ apiKey, model: imageModelId, prompt: fit.prompt, signal: ctrl.signal })
+      patch({ image, streaming: false })
+    } catch (e) {
+      if (e.name === 'AbortError') patch({ streaming: false, stopped: true })
+      else { patch({ streaming: false, error: e.message }); toast(e.message, 'error') }
+    } finally {
+      abortRef.current = null
+      setGeneratingId(null)
+    }
+  }, [apiKey, updateConversation, toast])
+
   const stop = useCallback(() => abortRef.current?.abort(), [])
-  return { run, stop, generatingId }
+  return { run, runImage, stop, generatingId }
 }

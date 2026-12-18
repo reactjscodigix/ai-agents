@@ -17,7 +17,7 @@ export const CATEGORIES = [
 
 // capabilities: chat (chat/completions), vision (image input), reasoning, code, embeddings
 const m = (id, name, category, description, caps) => ({
-  id, name, category, description, capabilities: { chat: false, vision: false, reasoning: false, code: false, embeddings: false, ...caps }, custom: false,
+  id, name, category, description, capabilities: { chat: false, vision: false, reasoning: false, code: false, embeddings: false, image: false, ...caps }, custom: false,
 })
 
 export const DEFAULT_MODELS = [
@@ -37,6 +37,8 @@ export const DEFAULT_MODELS = [
   m('nvidia/nemotron-3.5-super-vl-120b-a12b', 'Nemotron 3.5 Super VL 120B', 'Vision', 'NVIDIA vision-language model for image understanding and document analysis.', { chat: true, vision: true, reasoning: true }),
   m('nvidia/nemotron-3-nano-omni-30b-a3b-reasoning', 'Nemotron 3 Nano Omni 30B', 'Vision', 'Multimodal reasoning model from NVIDIA (text + visual input).', { chat: true, vision: true, reasoning: true }),
   m('nvidia/cosmos-reason2-8b', 'Cosmos Reason 2 8B', 'Vision', 'NVIDIA vision-language reasoning model for physical-world scenes.', { chat: true, vision: true, reasoning: true }),
+  // Verified by a live call to ai.api.nvidia.com/v1/genai (flux.1-dev/schnell/kontext endpoints returned 410 Gone).
+  m('black-forest-labs/flux.2-klein-4b', 'FLUX.2 Klein 4B', 'Image Generation', 'Black Forest Labs text-to-image model. Use the "Create image" button in the chat box.', { image: true }),
   m('nvidia/riva-translate-4b-instruct-v2', 'Riva Translate 4B Instruct v2', 'Speech', 'NVIDIA Riva multilingual text translation model (not a general chat model).', { chat: true }),
   m('nvidia/nemotron-3.5-embed-1b', 'Nemotron 3.5 Embed 1B', 'Embedding', 'Text embedding model (use /embeddings, not chat).', { embeddings: true }),
   m('nvidia/nemotron-3.5-embed-8b', 'Nemotron 3.5 Embed 8B', 'Embedding', 'Larger text embedding model (use /embeddings, not chat).', { embeddings: true }),

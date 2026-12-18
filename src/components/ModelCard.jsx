@@ -5,7 +5,7 @@ import { useApp } from '../context/AppContext'
 
 const CAPS = [
   ['chat', 'Chat', MessageSquare], ['vision', 'Image input', Eye], ['reasoning', 'Reasoning', Brain],
-  ['code', 'Code', Code2], ['embeddings', 'Embeddings', Binary],
+  ['code', 'Code', Code2], ['embeddings', 'Embeddings', Binary], ['image', 'Image output', Eye],
 ]
 
 export default function ModelCard({ model, isDefault, onUse }) {
@@ -60,7 +60,7 @@ export default function ModelCard({ model, isDefault, onUse }) {
             {isDefault ? <><Check size={14} /> Default</> : 'Set default'}
           </button>
         )}
-        <button onClick={test} disabled={testing || !model.enabled || (!model.capabilities.chat && !model.capabilities.embeddings)} className="btn btn-outline !py-1.5">
+        <button onClick={test} disabled={testing || !model.enabled || (!model.capabilities.chat && !model.capabilities.embeddings && !model.capabilities.image)} className="btn btn-outline !py-1.5">
           {testing ? <Loader2 size={14} className="animate-spin" /> : <FlaskConical size={14} />} Test
         </button>
         {model.custom && <button onClick={() => removeCustomModel(model.id)} className="btn btn-ghost !py-1.5 text-red-400" aria-label="Remove custom model"><Trash2 size={14} /></button>}

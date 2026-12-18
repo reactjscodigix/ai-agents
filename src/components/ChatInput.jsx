@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUp, Square, Paperclip, ImagePlus, Mic } from 'lucide-react'
+import { ArrowUp, Square, Paperclip, ImagePlus, Mic, Palette } from 'lucide-react'
 import ModelSelector from './ModelSelector'
 import FileUpload from './FileUpload'
 import { ACCEPT, parseFile } from '../utils/fileParser'
@@ -8,9 +8,10 @@ import { useApp } from '../context/AppContext'
 
 const SR = typeof window !== 'undefined' ? window.SpeechRecognition || window.webkitSpeechRecognition : null
 
-export default function ChatInput({ text, setText, onSend, onStop, busy, modelId, onModelChange }) {
+export default function ChatInput({ canImage, text, setText, onSend, onStop, busy, modelId, onModelChange }) {
   const { getModel, toast } = useApp()
   const [files, setFiles] = useState([])
+  const [imageMode, setImageMode] = useState(false)
   const [listening, setListening] = useState(false)
   const taRef = useRef(null)
   const fileRef = useRef(null)
@@ -42,10 +43,14 @@ export default function ChatInput({ text, setText, onSend, onStop, busy, modelId
     }
   }
 
-  const canSend = (text.trim() || files.some((f) => f.status === 'ready')) && !processing && !busy
+  const canSend = (imageMode ? text.trim() : text.trim() || files.some((f) => f.status === 'ready')) && !processing && !busy
 
   const submit = () => {
     if (!canSend) return
+    if (imageMode) {
+      onSend(text.trim(), [], 'image')
+      return
+    }
     if (hasImage && !visionOk) {
       return toast(`"${model?.name}" can't analyze images. Pick a Vision model (e.g. Gemma 3 or Nemotron VL) or remove the image.`, 'error')
     }
@@ -82,7 +87,7 @@ export default function ChatInput({ text, setText, onSend, onStop, busy, modelId
         <FileUpload items={files} onRemove={(id) => setFiles((f) => f.filter((x) => x.id !== id))} visionOk={visionOk} />
         <textarea
           ref={taRef} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey} rows={1}
-          placeholder="Ask Alpha…  (Enter to send, Shift+Enter for new line)" aria-label="Message"
+          placeholder={imageMode ? 'Describe the image you want to create…' : 'Ask Alpha…  (Enter to send, Shift+Enter for new line)'} aria-label="Message"
           className="block max-h-[200px] w-full resize-none bg-transparent px-5 py-3.5 text-[0.95rem] outline-none placeholder:text-mute"
         />
         <div className="flex items-center gap-1 px-3 pb-2.5">
@@ -93,7 +98,13 @@ export default function ChatInput({ text, setText, onSend, onStop, busy, modelId
           <button onClick={toggleMic} className={`btn btn-ghost !rounded-full !p-2 ${listening ? '!text-red-500' : ''}`} aria-label="Microphone" title={SR ? 'Dictate' : 'Not supported in this browser'}>
             <Mic size={18} className={listening ? 'animate-pulse' : ''} />
           </button>
-          <div className="ml-1 min-w-0"><ModelSelector value={modelId} onChange={onModelChange} up /></div>
+          {canImage && (
+            <button onClick={() => setImageMode((v) => !v)} aria-pressed={imageMode} title="Create image from text"
+              className={`btn !rounded-full !px-3 !py-1.5 ${imageMode ? 'btn-primary' : 'btn-outline'}`}>
+              <Palette size={16} /> <span className="hidden sm:inline">Create image</span>
+            </button>
+          )}
+          {!imageMode && <div className="ml-1 min-w-0"><ModelSelector value={modelId} onChange={onModelChange} up /></div>}
           <div className="flex-1" />
           {busy ? (
             <button onClick={onStop} className="btn btn-primary !rounded-full !p-2" aria-label="Stop generating" title="Stop generating"><Square size={16} fill="currentColor" /></button>

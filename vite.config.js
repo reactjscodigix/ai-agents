@@ -12,6 +12,11 @@ export default defineConfig(({ mode }) => {
     server: {
       port: 5173,
       proxy: {
+        '/nvidia-genai': {
+          target: 'https://ai.api.nvidia.com',
+          changeOrigin: true,
+          rewrite: (p) => p.replace(/^\/nvidia-genai/, '/v1/genai'),
+        },
         '/nvidia-api': {
           target: target.origin,
           changeOrigin: true,
